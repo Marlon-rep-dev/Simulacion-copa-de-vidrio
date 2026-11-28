@@ -1,0 +1,2178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="haven">
+  <title>Simulador de Volumen: Copa de Vidrio (h = 11 cm)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Haven base + 2. Soft sky-blue & glass transparency adaptation */
+      --background: #eaf3fb;
+      --background-accent-1: #dff0fc;
+      --background-accent-2: #f4f9fd;
+
+      --surface-container-low: rgba(255, 255, 255, 0.72);
+      --surface-container: rgba(220, 239, 252, 0.68);
+      --surface-container-high: rgba(199, 228, 248, 0.78);
+      --surface-glass-strong: rgba(255, 255, 255, 0.88);
+      --surface-glass-edge: rgba(255, 255, 255, 0.92);
+
+      /* Ink (WCAG AA >= 4.5:1) */
+      --on-surface: #0f2942;
+      --on-surface-variant: #3a5a78;
+
+      /* Glass & hairline rules */
+      --outline: rgba(105, 162, 206, 0.65);
+      --outline-variant: rgba(136, 188, 226, 0.45);
+      --glass-specular: rgba(255, 255, 255, 0.85);
+
+      /* Accents */
+      --primary: #0b65a8;
+      --primary-hover: #085087;
+      --on-primary: #ffffff;
+      --primary-container: rgba(212, 235, 252, 0.85);
+      --on-primary-container: #094575;
+      --secondary: #0d6f8a;
+      --tertiary: #42a5db;
+      --error: #b4362c;
+      --on-error: #ffffff;
+
+      /* Semantic */
+      --positive: #157347;
+      --positive-bg: rgba(21, 115, 71, 0.11);
+      --warning: #a15c07;
+      --warning-bg: rgba(217, 119, 6, 0.13);
+      --focus: #0b65a8;
+
+      /* Data series & glass SVG fills */
+      --data-1: #0b65a8;
+      --data-1-soft: rgba(56, 163, 224, 0.24);
+      --data-1-disk: rgba(74, 174, 232, 0.34);
+      --data-1-disk-top: rgba(140, 211, 248, 0.52);
+      --data-1-disk-active: rgba(11, 101, 168, 0.48);
+      --data-1-disk-active-top: rgba(56, 163, 224, 0.72);
+      --data-2: #0d7a8f;
+      --data-2-soft: rgba(13, 122, 143, 0.14);
+      --data-3: #c26a0a;
+      --data-3-soft: rgba(217, 130, 24, 0.24);
+      --data-3-top: rgba(245, 172, 74, 0.45);
+      --data-4: #6a8bad;
+      --data-context: #9cc2df;
+      --glass-wall-1: rgba(228, 244, 255, 0.62);
+      --glass-wall-2: rgba(154, 210, 244, 0.28);
+      --glass-wall-3: rgba(255, 255, 255, 0.78);
+      --glass-rim: rgba(105, 178, 224, 0.85);
+      --glass-ghost: rgba(138, 176, 206, 0.48);
+
+      /* Fonts */
+      --font-headline: 'Outfit', sans-serif;
+      --font-body: 'Hanken Grotesk', sans-serif;
+      --font-label: 'Outfit', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.35rem + 1.3vw, 2.35rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Shape */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.875rem;
+      --rounded-full: 9999px;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Glass effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-control: 1px solid var(--outline);
+      --elevation: 0 8px 32px rgba(15, 41, 66, 0.08), inset 0 1px 0 var(--glass-specular);
+      --elevation-sm: 0 4px 16px rgba(15, 41, 66, 0.06), inset 0 1px 0 var(--glass-specular);
+      --glass-blur: blur(14px);
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.58;
+      color: var(--on-surface);
+      background-color: var(--background);
+      background-image:
+        radial-gradient(circle at 12% 10%, var(--background-accent-2) 0%, transparent 46%),
+        radial-gradient(circle at 88% 18%, var(--background-accent-1) 0%, transparent 52%),
+        linear-gradient(160deg, var(--background-accent-2) 0%, var(--background) 55%, var(--background-accent-1) 100%);
+      background-attachment: fixed;
+      min-height: 100vh;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2.5px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .headline strong { font-weight: 600; }
+
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.015em;
+      text-transform: none;
+      color: var(--on-surface-variant);
+    }
+
+    .mono-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Frosted Glass Panel (Haven Hairline + Glassmorphism) */
+    .glass-panel {
+      background: var(--surface-container-low);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: var(--hairline);
+      border-top-color: var(--glass-specular);
+      border-left-color: var(--glass-specular);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--elevation);
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    /* Header */
+    .hero-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+    }
+
+    .hero-title-group {
+      max-width: 68ch;
+    }
+
+    .hero-title-group h1 {
+      font-size: var(--display-size);
+    }
+
+    .hero-subtitle {
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+      font-size: var(--subhead-size);
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .glass-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      backdrop-filter: var(--glass-blur);
+      border: var(--hairline);
+      color: var(--on-primary-container);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+    }
+
+    /* KPI Summary Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .kpi-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      padding: var(--space-md);
+      transition: transform var(--dur-short) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .kpi-card.is-primary {
+      background: var(--surface-glass-strong);
+      border-color: var(--outline);
+    }
+
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: clamp(1.5rem, 1.25rem + 0.8vw, 1.95rem);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-value .unit {
+      font-size: 0.58em;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      margin-left: var(--space-xs);
+    }
+
+    .kpi-caption {
+      font-size: 0.84rem;
+      color: var(--secondary);
+      font-weight: 500;
+      margin: 0;
+    }
+
+    .kpi-caption.is-warning {
+      color: var(--warning);
+    }
+
+    /* Main Simulator Workbench */
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .stage-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .stage-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Segmented Controls */
+    .segmented-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      padding: var(--space-xs);
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      border: var(--hairline);
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.84rem;
+      font-weight: 500;
+      padding: var(--space-xs) var(--space-md);
+      min-height: 44px;
+      border-radius: calc(var(--rounded) - 2px);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .seg-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container-high);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--surface-glass-strong);
+      color: var(--primary);
+      border-color: var(--outline);
+      box-shadow: var(--elevation-sm);
+    }
+
+    /* SVG Stage Container */
+    .viz-frame {
+      position: relative;
+      background: linear-gradient(180deg, var(--surface-glass-strong) 0%, var(--surface-container-low) 100%);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      min-height: 450px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .viz-svg-wrap {
+      width: 100%;
+      min-height: 390px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: center;
+    }
+
+    .viz-svg-wrap.dual-mode {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .viz-pane {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .viz-pane[hidden] {
+      display: none;
+    }
+
+    .viz-pane-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    svg.cup-svg {
+      width: 100%;
+      height: auto;
+      max-height: 410px;
+      display: block;
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    /* SVG styling classes using tokens only */
+    .svg-axis { stroke: var(--outline); stroke-width: 1.25; }
+    .svg-grid { stroke: var(--outline-variant); stroke-width: 1; stroke-dasharray: 3 4; }
+    .svg-tick-text { fill: var(--on-surface-variant); font-family: var(--font-mono); font-size: 11px; }
+    .svg-axis-label { fill: var(--on-surface); font-family: var(--font-label); font-size: 11.5px; font-weight: 500; }
+
+    .svg-glass-body {
+      fill: url(#glassBodyGrad);
+      stroke: var(--glass-rim);
+      stroke-width: 2;
+    }
+    .svg-glass-sheen {
+      fill: url(#glassSheenGrad);
+      pointer-events: none;
+    }
+    .svg-glass-rim {
+      fill: var(--glass-wall-1);
+      stroke: var(--glass-rim);
+      stroke-width: 1.75;
+    }
+    .svg-glass-rim-back {
+      fill: none;
+      stroke: var(--outline);
+      stroke-width: 1.2;
+      stroke-dasharray: 4 3;
+    }
+    .svg-ghost-stem {
+      fill: none;
+      stroke: var(--glass-ghost);
+      stroke-width: 1.4;
+      stroke-dasharray: 4 4;
+    }
+
+    .svg-disk-side {
+      fill: var(--data-1-disk);
+      stroke: var(--data-1);
+      stroke-width: 1;
+      transition: fill var(--dur-micro) var(--ease-out);
+      cursor: pointer;
+    }
+    .svg-disk-top {
+      fill: var(--data-1-disk-top);
+      stroke: var(--data-1);
+      stroke-width: 1;
+      pointer-events: none;
+    }
+    .svg-disk-group.is-narrowing .svg-disk-side {
+      fill: var(--data-3-soft);
+      stroke: var(--data-3);
+    }
+    .svg-disk-group.is-narrowing .svg-disk-top {
+      fill: var(--data-3-top);
+      stroke: var(--data-3);
+    }
+    .svg-disk-group.is-selected .svg-disk-side {
+      fill: var(--data-1-disk-active);
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+    .svg-disk-group.is-selected .svg-disk-top {
+      fill: var(--data-1-disk-active-top);
+      stroke: var(--primary);
+      stroke-width: 1.75;
+    }
+    .svg-disk-group.is-narrowing.is-selected .svg-disk-side {
+      fill: var(--data-3-top);
+      stroke: var(--warning);
+      stroke-width: 2;
+    }
+
+    .svg-profile-area {
+      fill: url(#profileAreaGrad);
+      stroke: none;
+    }
+    .svg-profile-line {
+      fill: none;
+      stroke: var(--data-2);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .svg-profile-mirror {
+      fill: none;
+      stroke: var(--data-context);
+      stroke-width: 1.5;
+      stroke-dasharray: 4 3;
+    }
+    .svg-measured-dot {
+      fill: var(--surface-glass-strong);
+      stroke: var(--primary);
+      stroke-width: 2.5;
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+    .svg-measured-dot.is-active {
+      fill: var(--primary);
+      stroke: var(--on-primary);
+    }
+    .svg-probe-line {
+      stroke: var(--primary);
+      stroke-width: 1.5;
+      stroke-dasharray: 5 3;
+      pointer-events: none;
+    }
+    .svg-probe-badge {
+      fill: var(--surface-glass-strong);
+      stroke: var(--primary);
+      stroke-width: 1.2;
+    }
+
+    /* Probe Live Bar */
+    .probe-readout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+    }
+
+    .probe-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: baseline;
+    }
+
+    .probe-item {
+      display: inline-flex;
+      align-items: baseline;
+      gap: var(--space-xs);
+      font-size: 0.875rem;
+    }
+
+    .probe-item strong {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    /* Control Panel */
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .control-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .control-label {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .control-val {
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    input[type="number"] {
+      width: 5rem;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--hairline-control);
+      background: var(--surface-glass-strong);
+      color: var(--on-surface);
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .btn-chip, .btn-primary, .btn-secondary {
+      appearance: none;
+      font-family: var(--font-label);
+      font-size: 0.85rem;
+      font-weight: 500;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: var(--surface-glass-strong);
+      color: var(--on-surface);
+      border: var(--hairline-control);
+    }
+    .btn-secondary:hover { background: var(--surface-container-high); }
+
+    .btn-chip {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: var(--hairline);
+      border-radius: var(--rounded-full);
+      font-size: 0.8125rem;
+      padding: var(--space-xs) var(--space-md);
+    }
+    .btn-chip:hover { background: var(--surface-container-high); }
+    .btn-chip[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Checkboxes */
+    .toggle-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 44px;
+      border-radius: var(--rounded);
+      background: var(--surface-glass-strong);
+      border: var(--hairline);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .toggle-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Slice Inspector Box */
+    .inspector-box {
+      background: var(--surface-glass-strong);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .inspector-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-xs);
+    }
+
+    .inspector-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      margin: 0;
+    }
+
+    .formula-steps {
+      display: grid;
+      gap: var(--space-xs);
+      font-size: 0.875rem;
+    }
+
+    .formula-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      padding: var(--space-xs) 0;
+      border-bottom: 1px dashed var(--outline-variant);
+    }
+    .formula-row:last-child { border-bottom: 0; }
+
+    .formula-val {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .status-note {
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.85rem;
+      line-height: 1.45;
+      margin: 0;
+    }
+    .status-note.is-under {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .status-note.is-over {
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+
+    /* Section divider */
+    .section-block {
+      border-top: var(--hairline);
+      padding-top: var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+
+    .section-header h2 {
+      font-size: var(--headline-size);
+    }
+
+    /* Tables & Analytical Breakdown Grid */
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    .data-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: 1.5px solid var(--outline);
+    }
+
+    .data-table th.num, .data-table td.num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .data-table td {
+      padding: var(--space-sm);
+      border-bottom: var(--hairline);
+    }
+
+    .data-table tbody tr {
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .data-table tbody tr:hover {
+      background: var(--surface-container);
+    }
+
+    .data-table tbody tr.is-highlighted {
+      background: var(--primary-container);
+    }
+
+    .data-table tfoot td {
+      font-weight: 600;
+      border-top: 1.5px solid var(--outline);
+      border-bottom: 0;
+      padding-top: var(--space-sm);
+    }
+
+    /* Comparison Bars */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      font-size: 0.9rem;
+    }
+
+    .bar-track {
+      height: 14px;
+      background: var(--surface-container);
+      border-radius: var(--rounded-full);
+      border: var(--hairline);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: var(--rounded-full);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+    .bar-fill.is-integral { background: var(--data-2); }
+    .bar-fill.is-riemann { background: var(--data-1); }
+    .bar-fill.is-photo-cyl { background: var(--data-4); }
+    .bar-fill.is-photo-cone { background: var(--data-context); }
+
+    /* Assumptions & Footer */
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    .note-card h3 {
+      font-family: var(--font-headline);
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin: 0 0 var(--space-xs);
+      color: var(--on-surface);
+    }
+
+    .note-card p, .note-card ul {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: 0.92rem;
+      max-width: 65ch;
+    }
+
+    .note-card ul {
+      padding-left: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .page-footer {
+      border-top: var(--hairline);
+      padding-top: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .action-feedback {
+      font-size: 0.84rem;
+      color: var(--positive);
+      font-weight: 500;
+      min-height: 1.2em;
+    }
+
+    @media (max-width: 920px) {
+      .workbench { grid-template-columns: 1fr; }
+      .viz-svg-wrap.dual-mode { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid { padding: var(--space-sm); gap: var(--space-md); }
+      .glass-panel { padding: var(--space-md); }
+      .hero-header { align-items: flex-start; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Header -->
+    <header class="hero-header">
+      <div class="hero-title-group">
+        <h1 class="headline">Simulación de volumen: <strong>copa de vidrio</strong></h1>
+        <p class="hero-subtitle">Explora las 5 secciones medidas (h = 0 a 11.00 cm), los discos circulares de espesor Δh y la convergencia entre la suma de Riemann y la integral definida.</p>
+      </div>
+      <div class="hero-badges">
+        <span class="glass-pill">Altura total: <strong class="mono-num">11.00 cm</strong></span>
+        <span class="glass-pill">Modelo exterior · Discos circulares</span>
+      </div>
+    </header>
+
+    <!-- Top KPI Strip: Lead with the Answer -->
+    <section class="kpi-grid" aria-label="Resumen de volúmenes calculados">
+      <article class="glass-panel kpi-card is-primary">
+        <span class="label" id="kpi-riemann-label">Suma de Riemann (n = 4, izquierda)</span>
+        <div class="kpi-value"><span id="kpi-riemann-val">273.36</span><span class="unit">cm³</span></div>
+        <p class="kpi-caption" id="kpi-riemann-cap">Cálculo manual con Δh = 2.75 cm</p>
+      </article>
+
+      <article class="glass-panel kpi-card">
+        <span class="label">Integral definida V = ∫₀¹¹ π · r(h)² dh</span>
+        <div class="kpi-value">316.01<span class="unit">cm³</span></div>
+        <p class="kpi-caption">Perfil continuo por tramos lineales</p>
+      </article>
+
+      <article class="glass-panel kpi-card">
+        <span class="label">Diferencia (Integral − Suma)</span>
+        <div class="kpi-value"><span id="kpi-diff-val">42.65</span><span class="unit">cm³</span></div>
+        <p class="kpi-caption is-warning" id="kpi-diff-cap">Error relativo: −13.50 % respecto al modelo</p>
+      </article>
+
+      <article class="glass-panel kpi-card">
+        <span class="label">Referencia visual (fotografías)</span>
+        <div class="kpi-value">261.3<span class="unit">cm³</span></div>
+        <p class="kpi-caption">Cilindro (r = 2.75 cm) · Cono truncado: 201.0 cm³</p>
+      </article>
+    </section>
+
+    <!-- Primary Interactive Workbench -->
+    <main class="workbench">
+      <!-- Left: Interactive Glass Cup & Profile Visualizer -->
+      <section class="glass-panel stage-panel" aria-label="Visualización interactiva de la copa y los discos">
+        <div class="stage-toolbar">
+          <div class="segmented-group" role="group" aria-label="Modo de visualización">
+            <button type="button" class="seg-btn" id="btn-view-dual" aria-pressed="true" onclick="setViewMode('dual')">Vista dual</button>
+            <button type="button" class="seg-btn" id="btn-view-3d" aria-pressed="false" onclick="setViewMode('3d')">Copa 3D</button>
+            <button type="button" class="seg-btn" id="btn-view-profile" aria-pressed="false" onclick="setViewMode('profile')">Perfil r(h)</button>
+          </div>
+
+          <div class="preset-row">
+            <button type="button" class="btn-chip" id="preset-4" aria-pressed="true" onclick="applyPreset(4, 'left')">Manual (n = 4)</button>
+            <button type="button" class="btn-chip" id="preset-16" aria-pressed="false" onclick="applyPreset(16, 'left')">n = 16</button>
+            <button type="button" class="btn-chip" id="preset-64" aria-pressed="false" onclick="applyPreset(64, 'midpoint')">Continuo (n = 64)</button>
+          </div>
+        </div>
+
+        <div class="viz-frame">
+          <div class="viz-svg-wrap dual-mode" id="viz-svg-wrap">
+            <!-- Pane 1: 3D Translucent Glass Cup + Circular Disks -->
+            <div class="viz-pane" id="pane-3d">
+              <div class="viz-pane-title">
+                <span>Sólido de revolución y discos circulares</span>
+                <span class="mono-num" id="pane-3d-sub">Δh = 2.75 cm · n = 4</span>
+              </div>
+              <svg id="svg-3d" class="cup-svg" viewBox="0 0 380 410" role="img" aria-label="Modelo traslúcido en perspectiva de la copa de vidrio con discos circulares">
+                <defs>
+                  <linearGradient id="glassBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" style="stop-color: var(--glass-wall-1)" />
+                    <stop offset="30%" style="stop-color: var(--glass-wall-2)" />
+                    <stop offset="72%" style="stop-color: var(--glass-wall-3)" />
+                    <stop offset="100%" style="stop-color: var(--glass-wall-1)" />
+                  </linearGradient>
+                  <linearGradient id="glassSheenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" style="stop-color: var(--glass-specular); stop-opacity: 0.72" />
+                    <stop offset="100%" style="stop-color: var(--glass-specular); stop-opacity: 0" />
+                  </linearGradient>
+                </defs>
+                <g id="layer-3d-grid"></g>
+                <g id="layer-3d-ghost"></g>
+                <g id="layer-3d-disks"></g>
+                <g id="layer-3d-glass" style="pointer-events: none;"></g>
+                <g id="layer-3d-labels" style="pointer-events: none;"></g>
+              </svg>
+            </div>
+
+            <!-- Pane 2: 2D Profile r(h) & Rectangular Strips -->
+            <div class="viz-pane" id="pane-profile">
+              <div class="viz-pane-title">
+                <span>Perfil por tramos r(h) y rebanadas</span>
+                <span class="mono-num">h ∈ [0, 11.00] cm</span>
+              </div>
+              <svg id="svg-profile" class="cup-svg" viewBox="0 0 380 410" role="img" aria-label="Gráfica del perfil radial r(h) con las 5 posiciones medidas y los rectángulos de aproximación">
+                <defs>
+                  <linearGradient id="profileAreaGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" style="stop-color: var(--data-2-soft)" />
+                    <stop offset="100%" style="stop-color: var(--data-1-soft)" />
+                  </linearGradient>
+                </defs>
+                <g id="layer-prof-grid"></g>
+                <g id="layer-prof-strips"></g>
+                <g id="layer-prof-curve"></g>
+                <g id="layer-prof-points"></g>
+                <g id="layer-prof-probe"></g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Interactive Height Probe Slider & Live Cross-Section Readout -->
+          <div class="probe-readout">
+            <div style="flex: 1 1 210px;">
+              <label for="slider-probe" class="label" style="display:block; margin-bottom: 2px;">Sonda de altura h (cm) — inspecciona cualquier sección</label>
+              <input type="range" id="slider-probe" min="0" max="11" step="0.05" value="2.75" oninput="setProbeHeight(this.value)" style="width:100%; min-height: 36px;">
+            </div>
+            <div class="probe-metrics">
+              <span class="probe-item">h = <strong id="probe-h">2.75</strong> cm</span>
+              <span class="probe-item">r(h) = <strong id="probe-r">2.750</strong> cm</span>
+              <span class="probe-item">d = <strong id="probe-d">5.50</strong> cm</span>
+              <span class="probe-item">A(h) = <strong id="probe-a">23.7583</strong> cm²</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Parameters & Slice-by-Slice Verification Inspector -->
+      <aside class="glass-panel controls-panel" aria-label="Controles de simulación e inspector de rebanada">
+        <div class="control-block">
+          <div class="control-header">
+            <label for="slider-n" class="control-label">Número de discos (n)</label>
+            <span class="control-val" id="label-dh">Δh = 2.75 cm</span>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="slider-n" min="4" max="64" step="1" value="4" oninput="syncNFromSlider(this.value)">
+            <label for="input-n" class="label" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0);">Valor exacto de discos n</label>
+            <input type="number" id="input-n" min="4" max="64" step="1" value="4" oninput="syncNFromNumber(this.value)">
+          </div>
+        </div>
+
+        <div class="control-block">
+          <span class="control-label">Regla de muestreo en cada intervalo</span>
+          <div class="segmented-group" role="group" aria-label="Regla de Riemann">
+            <button type="button" class="seg-btn" id="btn-method-left" aria-pressed="true" onclick="setMethod('left')">Izquierda</button>
+            <button type="button" class="seg-btn" id="btn-method-mid" aria-pressed="false" onclick="setMethod('midpoint')">Punto medio</button>
+            <button type="button" class="seg-btn" id="btn-method-right" aria-pressed="false" onclick="setMethod('right')">Derecha</button>
+          </div>
+        </div>
+
+        <div class="control-block">
+          <div class="control-header">
+            <label for="slider-tilt" class="control-label">Inclinación de perspectiva 3D</label>
+            <span class="control-val" id="label-tilt">24°</span>
+          </div>
+          <input type="range" id="slider-tilt" min="8" max="42" step="1" value="24" oninput="setTilt(this.value)">
+        </div>
+
+        <div class="control-block">
+          <span class="control-label">Capas del modelo</span>
+          <div class="toggle-list">
+            <label class="toggle-item">
+              <input type="checkbox" id="chk-glass" checked onchange="toggleLayer('showGlass', this.checked)">
+              <span>Pared de vidrio</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="chk-disks" checked onchange="toggleLayer('showDisks', this.checked)">
+              <span>Discos de Riemann</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="chk-narrow" checked onchange="toggleLayer('highlightNarrow', this.checked)">
+              <span>Tramo estrecho (5.50–8.25)</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="chk-labels" checked onchange="toggleLayer('showLabels', this.checked)">
+              <span>Cotas y medidas</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Selected Slice Step-by-Step Verification -->
+        <div class="inspector-box" aria-live="polite">
+          <div class="inspector-head">
+            <h2 class="inspector-title" id="insp-title">Rebanada 1 de 4</h2>
+            <div style="display:flex; gap: 4px;">
+              <button type="button" class="btn-secondary" style="min-height: 36px; padding: 4px 10px;" onclick="stepSlice(-1)" aria-label="Rebanada anterior">‹</button>
+              <button type="button" class="btn-secondary" style="min-height: 36px; padding: 4px 10px;" onclick="stepSlice(1)" aria-label="Rebanada siguiente">›</button>
+            </div>
+          </div>
+
+          <div class="formula-steps">
+            <div class="formula-row">
+              <span>Intervalo de altura</span>
+              <span class="formula-val" id="insp-interval">[0.00, 2.75] cm</span>
+            </div>
+            <div class="formula-row">
+              <span>Radio evaluado r(h*)</span>
+              <span class="formula-val" id="insp-radius">1.125 cm</span>
+            </div>
+            <div class="formula-row">
+              <span>Área circular A = π · r²</span>
+              <span class="formula-val" id="insp-area">3.9761 cm²</span>
+            </div>
+            <div class="formula-row">
+              <span>Volumen disco V = A · Δh</span>
+              <span class="formula-val" id="insp-vol-disk">10.9343 cm³</span>
+            </div>
+            <div class="formula-row">
+              <span>Integral del tramo</span>
+              <span class="formula-val" id="insp-vol-int">34.3325 cm³</span>
+            </div>
+          </div>
+
+          <p class="status-note is-under" id="insp-note">
+            Al usar el extremo izquierdo (r = 1.125 cm), este disco subestima el volumen real del tramo en −23.40 cm³ porque la copa se ensancha rápidamente hacia h = 2.75 cm.
+          </p>
+
+          <div class="preset-row">
+            <button type="button" class="btn-chip" onclick="focusNarrowInterval()">Ver tramo que se estrecha (5.50–8.25 cm)</button>
+            <button type="button" class="btn-secondary" style="min-height: 38px;" onclick="resetSimulation()">Restablecer (n = 4)</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Data Tables & Analytical Breakdown -->
+    <section class="section-block" aria-label="Datos experimentales y comparación por tramos">
+      <div class="section-header">
+        <div>
+          <h2 class="headline">Registro de medidas y <strong>comprobación por tramos</strong></h2>
+          <p class="label" style="margin: var(--space-xs) 0 0;">Haz clic en cualquier posición o intervalo para resaltarlo directamente sobre la copa.</p>
+        </div>
+      </div>
+
+      <div class="analysis-grid">
+        <!-- Table 1: 5 Measured Positions -->
+        <article class="glass-panel">
+          <h3 class="headline" style="font-size: var(--subhead-size); margin-bottom: var(--space-sm);"><strong>5 posiciones medidas</strong> en el eje vertical</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Punto</th>
+                  <th class="num">Altura h (cm)</th>
+                  <th class="num">Diámetro d (cm)</th>
+                  <th class="num">Radio r (cm)</th>
+                  <th class="num">Área πr² (cm²)</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-positions"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <!-- Table 2: 4 Tramos Comparison -->
+        <article class="glass-panel">
+          <h3 class="headline" style="font-size: var(--subhead-size); margin-bottom: var(--space-sm);"><strong>Suma manual (n = 4)</strong> vs. integral definida</h3>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tramo (cm)</th>
+                  <th>r(h) lineal</th>
+                  <th class="num">Suma izq. (cm³)</th>
+                  <th class="num">Integral (cm³)</th>
+                  <th class="num">Diferencia</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-intervals"></tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="2">Total del modelo (h = 0 a 11.00 cm)</td>
+                  <td class="num">273.36</td>
+                  <td class="num">316.01</td>
+                  <td class="num">−42.65</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Comparison with Photo Estimates + Assumptions -->
+    <section class="section-block" aria-label="Comparación de métodos y supuestos del modelo">
+      <div class="analysis-grid">
+        <article class="glass-panel">
+          <h2 class="headline" style="font-size: var(--headline-size); margin-bottom: var(--space-md);">Comparación de los <strong>cuatro métodos</strong></h2>
+          <div class="bar-list">
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span>Integral definida (perfil lineal continuo)</span>
+                <strong class="mono-num">316.01 cm³</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill is-integral" style="width: 100%;"></div></div>
+            </div>
+
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span>Suma manual de Riemann (4 discos, Δh = 2.75 cm)</span>
+                <strong class="mono-num">273.36 cm³</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill is-riemann" style="width: 86.5%;"></div></div>
+            </div>
+
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span>Estimación por fotografías: cilindro (h = 11 cm, r = 2.75 cm)</span>
+                <strong class="mono-num">261.30 cm³</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill is-photo-cyl" style="width: 82.69%;"></div></div>
+            </div>
+
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span>Estimación por fotografías: cono truncado</span>
+                <strong class="mono-num">201.00 cm³</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill is-photo-cone" style="width: 63.61%;"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="glass-panel notes-grid" style="grid-template-columns: 1fr;">
+          <div class="note-card">
+            <h3>¿Por qué la suma por la izquierda no siempre subestima?</h3>
+            <p>En los tramos donde el radio crece (de 0 a 5.50 cm y de 8.25 a 11.00 cm), tomar el radio inicial produce discos más pequeños que la copa real. Sin embargo, entre <strong>h = 5.50 cm y h = 8.25 cm</strong> la copa se estrecha (de 3.50 cm a 3.25 cm): allí el disco izquierdo mantiene el radio mayor y <strong>sobreestima</strong> el tramo en +7.38 cm³ (105.83 cm³ frente a 98.45 cm³).</p>
+          </div>
+          <div class="note-card">
+            <h3>Supuestos y límites del modelo</h3>
+            <ul>
+              <li>Evalúa únicamente el <strong>volumen exterior</strong> de la parte superior (sin asa, tallo ni base).</li>
+              <li>Asume secciones transversales circulares perfectas y variación lineal de r(h) entre medidas.</li>
+              <li>Las unidades son consistentes: A(h) en cm² × Δh en cm = V en cm³.</li>
+              <li>Las estimaciones por foto no miden el grosor del vidrio ni la capacidad interior, y dependen de la perspectiva y los reflejos.</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>Actividad 3 · Cálculo Integral · Modelo geométrico basado en mediciones reales de la copa (h = 0–11.00 cm).</span>
+      <div style="display:flex; align-items:center; gap: var(--space-md);">
+        <span class="action-feedback" id="export-feedback" aria-live="polite"></span>
+        <button type="button" class="btn-secondary" style="min-height: 38px;" onclick="exportCsvSummary()">Exportar tabla CSV</button>
+      </div>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    const MEASURED_POINTS = [
+      { id: 0, label: `P₀`, h: 0.00, r: 1.125, d: 2.25 },
+      { id: 1, label: `P₁`, h: 2.75, r: 2.750, d: 5.50 },
+      { id: 2, label: `P₂`, h: 5.50, r: 3.500, d: 7.00 },
+      { id: 3, label: `P₃`, h: 8.25, r: 3.250, d: 6.50 },
+      { id: 4, label: `P₄`, h: 11.00, r: 3.500, d: 7.00 }
+    ];
+
+    const TOTAL_HEIGHT = 11.00;
+    const EXACT_INTEGRAL_TOTAL = computeExactIntegral(0, TOTAL_HEIGHT);
+
+    const appState = {
+      n: 4,
+      method: `left`,
+      viewMode: `dual`,
+      selectedSlice: 0,
+      probeH: 2.75,
+      tiltDeg: 24,
+      showGlass: true,
+      showDisks: true,
+      highlightNarrow: true,
+      showLabels: true
+    };
+
+    function getRadiusAt(h) {
+      const clamped = Math.max(0, Math.min(TOTAL_HEIGHT, h));
+      for (let i = 0; i < MEASURED_POINTS.length - 1; i++) {
+        const p0 = MEASURED_POINTS[i];
+        const p1 = MEASURED_POINTS[i + 1];
+        if (clamped <= p1.h || i === MEASURED_POINTS.length - 2) {
+          const t = (clamped - p0.h) / (p1.h - p0.h);
+          return p0.r + t * (p1.r - p0.r);
+        }
+      }
+      return MEASURED_POINTS[MEASURED_POINTS.length - 1].r;
+    }
+
+    function computeFrustumIntegral(h0, h1) {
+      const r0 = getRadiusAt(h0);
+      const r1 = getRadiusAt(h1);
+      const dh = h1 - h0;
+      return (Math.PI * dh / 3) * (r0 * r0 + r0 * r1 + r1 * r1);
+    }
+
+    function computeExactIntegral(a, b) {
+      const cuts = [a, b];
+      for (let i = 0; i < MEASURED_POINTS.length; i++) {
+        const h = MEASURED_POINTS[i].h;
+        if (h > a && h < b) cuts.push(h);
+      }
+      cuts.sort(function (x, y) { return x - y; });
+      let sum = 0;
+      for (let i = 0; i < cuts.length - 1; i++) {
+        if (cuts[i + 1] - cuts[i] > 1e-9) {
+          sum += computeFrustumIntegral(cuts[i], cuts[i + 1]);
+        }
+      }
+      return sum;
+    }
+
+    function buildSlices() {
+      const n = appState.n;
+      const dh = TOTAL_HEIGHT / n;
+      const slices = [];
+      for (let i = 0; i < n; i++) {
+        const h0 = i * dh;
+        const h1 = (i + 1) * dh;
+        let hSample = h0;
+        if (appState.method === `midpoint`) hSample = (h0 + h1) * 0.5;
+        if (appState.method === `right`) hSample = h1;
+        const rSample = getRadiusAt(hSample);
+        const area = Math.PI * rSample * rSample;
+        const volDisk = area * dh;
+        const volInt = computeExactIntegral(h0, h1);
+        const overlapsNarrow = h1 > 5.50 && h0 < 8.25;
+        slices.push({
+          index: i,
+          h0: h0,
+          h1: h1,
+          dh: dh,
+          hSample: hSample,
+          rSample: rSample,
+          area: area,
+          volDisk: volDisk,
+          volInt: volInt,
+          overlapsNarrow: overlapsNarrow
+        });
+      }
+      return slices;
+    }
+
+    function formatNum(val, decimals) {
+      return Number(val).toFixed(decimals);
+    }
+
+    function saveState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        window.notebookAppApi.setAppState({
+          n: appState.n,
+          method: appState.method,
+          viewMode: appState.viewMode,
+          selectedSlice: appState.selectedSlice,
+          probeH: appState.probeH,
+          tiltDeg: appState.tiltDeg,
+          showGlass: appState.showGlass,
+          showDisks: appState.showDisks,
+          highlightNarrow: appState.highlightNarrow,
+          showLabels: appState.showLabels
+        });
+      }
+    }
+
+    function setViewMode(mode) {
+      appState.viewMode = mode;
+      const wrap = document.getElementById(`viz-svg-wrap`);
+      const pane3d = document.getElementById(`pane-3d`);
+      const paneProf = document.getElementById(`pane-profile`);
+      const bDual = document.getElementById(`btn-view-dual`);
+      const b3d = document.getElementById(`btn-view-3d`);
+      const bProf = document.getElementById(`btn-view-profile`);
+
+      if (bDual) bDual.setAttribute(`aria-pressed`, mode === `dual` ? `true` : `false`);
+      if (b3d) b3d.setAttribute(`aria-pressed`, mode === `3d` ? `true` : `false`);
+      if (bProf) bProf.setAttribute(`aria-pressed`, mode === `profile` ? `true` : `false`);
+
+      if (wrap) {
+        if (mode === `dual`) wrap.classList.add(`dual-mode`);
+        else wrap.classList.remove(`dual-mode`);
+      }
+      if (pane3d) pane3d.hidden = mode === `profile`;
+      if (paneProf) paneProf.hidden = mode === `3d`;
+
+      saveState();
+    }
+
+    function setMethod(method) {
+      appState.method = method;
+      const bLeft = document.getElementById(`btn-method-left`);
+      const bMid = document.getElementById(`btn-method-mid`);
+      const bRight = document.getElementById(`btn-method-right`);
+      if (bLeft) bLeft.setAttribute(`aria-pressed`, method === `left` ? `true` : `false`);
+      if (bMid) bMid.setAttribute(`aria-pressed`, method === `midpoint` ? `true` : `false`);
+      if (bRight) bRight.setAttribute(`aria-pressed`, method === `right` ? `true` : `false`);
+      updatePresetHighlight();
+      renderAll();
+      saveState();
+    }
+
+    function syncNFromSlider(val) {
+      const parsed = Math.max(4, Math.min(64, parseInt(val, 10) || 4));
+      appState.n = parsed;
+      const numEl = document.getElementById(`input-n`);
+      if (numEl) numEl.value = parsed;
+      if (appState.selectedSlice >= parsed) appState.selectedSlice = parsed - 1;
+      updatePresetHighlight();
+      renderAll();
+      saveState();
+    }
+
+    function syncNFromNumber(val) {
+      const parsed = Math.max(4, Math.min(64, parseInt(val, 10) || 4));
+      appState.n = parsed;
+      const sliderEl = document.getElementById(`slider-n`);
+      if (sliderEl) sliderEl.value = parsed;
+      if (appState.selectedSlice >= parsed) appState.selectedSlice = parsed - 1;
+      updatePresetHighlight();
+      renderAll();
+      saveState();
+    }
+
+    function applyPreset(nVal, methodVal) {
+      appState.n = nVal;
+      appState.method = methodVal;
+      const sliderEl = document.getElementById(`slider-n`);
+      const numEl = document.getElementById(`input-n`);
+      if (sliderEl) sliderEl.value = nVal;
+      if (numEl) numEl.value = nVal;
+      if (appState.selectedSlice >= nVal) appState.selectedSlice = 0;
+
+      const bLeft = document.getElementById(`btn-method-left`);
+      const bMid = document.getElementById(`btn-method-mid`);
+      const bRight = document.getElementById(`btn-method-right`);
+      if (bLeft) bLeft.setAttribute(`aria-pressed`, methodVal === `left` ? `true` : `false`);
+      if (bMid) bMid.setAttribute(`aria-pressed`, methodVal === `midpoint` ? `true` : `false`);
+      if (bRight) bRight.setAttribute(`aria-pressed`, methodVal === `right` ? `true` : `false`);
+
+      updatePresetHighlight();
+      renderAll();
+      saveState();
+    }
+
+    function updatePresetHighlight() {
+      const p4 = document.getElementById(`preset-4`);
+      const p16 = document.getElementById(`preset-16`);
+      const p64 = document.getElementById(`preset-64`);
+      if (p4) p4.setAttribute(`aria-pressed`, (appState.n === 4 && appState.method === `left`) ? `true` : `false`);
+      if (p16) p16.setAttribute(`aria-pressed`, (appState.n === 16 && appState.method === `left`) ? `true` : `false`);
+      if (p64) p64.setAttribute(`aria-pressed`, (appState.n === 64 && appState.method === `midpoint`) ? `true` : `false`);
+    }
+
+    function setTilt(deg) {
+      appState.tiltDeg = Math.max(8, Math.min(42, parseInt(deg, 10) || 24));
+      const lbl = document.getElementById(`label-tilt`);
+      if (lbl) lbl.textContent = appState.tiltDeg + `°`;
+      render3DCup(buildSlices());
+      saveState();
+    }
+
+    function toggleLayer(key, checked) {
+      appState[key] = Boolean(checked);
+      renderAll();
+      saveState();
+    }
+
+    function selectSlice(index) {
+      appState.selectedSlice = Math.max(0, Math.min(appState.n - 1, index));
+      const dh = TOTAL_HEIGHT / appState.n;
+      appState.probeH = Number(((appState.selectedSlice + 0.5) * dh).toFixed(2));
+      const probeSlider = document.getElementById(`slider-probe`);
+      if (probeSlider) probeSlider.value = appState.probeH;
+      renderAll();
+      saveState();
+    }
+
+    function stepSlice(delta) {
+      const next = (appState.selectedSlice + delta + appState.n) % appState.n;
+      selectSlice(next);
+    }
+
+    function selectMeasuredHeight(hVal) {
+      setProbeHeight(hVal);
+      const probeSlider = document.getElementById(`slider-probe`);
+      if (probeSlider) probeSlider.value = hVal;
+      for (let i = 0; i < appState.n; i++) {
+        const dh = TOTAL_HEIGHT / appState.n;
+        if (hVal >= i * dh && hVal <= (i + 1) * dh) {
+          appState.selectedSlice = i;
+          break;
+        }
+      }
+      renderAll();
+      saveState();
+    }
+
+    function focusNarrowInterval() {
+      if (appState.n !== 4) {
+        applyPreset(4, `left`);
+      }
+      selectSlice(2);
+    }
+
+    function resetSimulation() {
+      appState.selectedSlice = 0;
+      appState.probeH = 2.75;
+      appState.tiltDeg = 24;
+      appState.showGlass = true;
+      appState.showDisks = true;
+      appState.highlightNarrow = true;
+      appState.showLabels = true;
+      const tiltEl = document.getElementById(`slider-tilt`);
+      const probeEl = document.getElementById(`slider-probe`);
+      const chkGlass = document.getElementById(`chk-glass`);
+      const chkDisks = document.getElementById(`chk-disks`);
+      const chkNarrow = document.getElementById(`chk-narrow`);
+      const chkLabels = document.getElementById(`chk-labels`);
+      if (tiltEl) tiltEl.value = 24;
+      if (probeEl) probeEl.value = 2.75;
+      if (chkGlass) chkGlass.checked = true;
+      if (chkDisks) chkDisks.checked = true;
+      if (chkNarrow) chkNarrow.checked = true;
+      if (chkLabels) chkLabels.checked = true;
+      const tiltLbl = document.getElementById(`label-tilt`);
+      if (tiltLbl) tiltLbl.textContent = `24°`;
+      applyPreset(4, `left`);
+    }
+
+    function setProbeHeight(val) {
+      appState.probeH = Math.max(0, Math.min(TOTAL_HEIGHT, parseFloat(val) || 0));
+      updateProbeReadout();
+      renderProfileProbe();
+      saveState();
+    }
+
+    function updateProbeReadout() {
+      const h = appState.probeH;
+      const r = getRadiusAt(h);
+      const d = r * 2;
+      const area = Math.PI * r * r;
+      const elH = document.getElementById(`probe-h`);
+      const elR = document.getElementById(`probe-r`);
+      const elD = document.getElementById(`probe-d`);
+      const elA = document.getElementById(`probe-a`);
+      if (elH) elH.textContent = formatNum(h, 2);
+      if (elR) elR.textContent = formatNum(r, 3);
+      if (elD) elD.textContent = formatNum(d, 2);
+      if (elA) elA.textContent = formatNum(area, 4);
+    }
+
+    function createSvgEl(tag, attrs) {
+      const el = document.createElementNS(`http://www.w3.org/2000/svg`, tag);
+      for (const key in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, key)) {
+          el.setAttribute(key, String(attrs[key]));
+        }
+      }
+      return el;
+    }
+
+    function render3DCup(slices) {
+      const gGrid = document.getElementById(`layer-3d-grid`);
+      const gGhost = document.getElementById(`layer-3d-ghost`);
+      const gDisks = document.getElementById(`layer-3d-disks`);
+      const gGlass = document.getElementById(`layer-3d-glass`);
+      const gLabels = document.getElementById(`layer-3d-labels`);
+      if (!gGrid || !gGhost || !gDisks || !gGlass || !gLabels) return;
+
+      gGrid.innerHTML = ``;
+      gGhost.innerHTML = ``;
+      gDisks.innerHTML = ``;
+      gGlass.innerHTML = ``;
+      gLabels.innerHTML = ``;
+
+      const cx = 195;
+      const yBottom = 330;
+      const yTop = 58;
+      const scaleY = (yBottom - yTop) / TOTAL_HEIGHT;
+      const scaleX = 28;
+      const squash = Math.sin(appState.tiltDeg * Math.PI / 180);
+
+      function mapY(h) { return yBottom - h * scaleY; }
+
+      /* Height grid ticks */
+      for (let i = 0; i < MEASURED_POINTS.length; i++) {
+        const pt = MEASURED_POINTS[i];
+        const y = mapY(pt.h);
+        gGrid.appendChild(createSvgEl(`line`, {
+          x1: 58, y1: y, x2: 332, y2: y,
+          class: `svg-grid`
+        }));
+        if (appState.showLabels) {
+          const t = createSvgEl(`text`, {
+            x: 52, y: y + 4,
+            'text-anchor': `end`,
+            class: `svg-tick-text`
+          });
+          t.textContent = formatNum(pt.h, 2) + ` cm`;
+          gGrid.appendChild(t);
+        }
+      }
+
+      /* Vertical axis line */
+      gGrid.appendChild(createSvgEl(`line`, {
+        x1: cx, y1: yTop - 16, x2: cx, y2: yBottom + 10,
+        class: `svg-axis`,
+        'stroke-dasharray': `3 3`
+      }));
+
+      /* Ghost stem & base below h=0 to ground the cup anatomy */
+      const yBaseRim = yBottom + 56;
+      const stemR = 11;
+      const footR = 64;
+      gGhost.appendChild(createSvgEl(`path`, {
+        d: `M ${cx - stemR} ${yBottom} L ${cx - stemR} ${yBaseRim - 8} Q ${cx - stemR} ${yBaseRim} ${cx - footR} ${yBaseRim} L ${cx + footR} ${yBaseRim} Q ${cx + stemR} ${yBaseRim} ${cx + stemR} ${yBaseRim - 8} L ${cx + stemR} ${yBottom}`,
+        class: `svg-ghost-stem`
+      }));
+      if (appState.showLabels) {
+        const ghostLbl = createSvgEl(`text`, {
+          x: cx, y: yBaseRim + 16,
+          'text-anchor': `middle`,
+          class: `svg-tick-text`
+        });
+        ghostLbl.textContent = `Tallo y base excluidos del modelo (h < 0)`;
+        gGhost.appendChild(ghostLbl);
+      }
+
+      /* Riemann circular disks (rendered bottom-to-top so upper tops overlap cleanly) */
+      if (appState.showDisks) {
+        for (let i = 0; i < slices.length; i++) {
+          const s = slices[i];
+          const rx = s.rSample * scaleX;
+          const ry = rx * squash;
+          const y0 = mapY(s.h0);
+          const y1 = mapY(s.h1);
+
+          const group = createSvgEl(`g`, {
+            class: `svg-disk-group` +
+              (appState.highlightNarrow && s.overlapsNarrow ? ` is-narrowing` : ``) +
+              (i === appState.selectedSlice ? ` is-selected` : ``),
+            tabindex: `0`,
+            role: `button`,
+            'aria-label': `Rebanada ${i + 1}, altura ${formatNum(s.h0, 2)} a ${formatNum(s.h1, 2)} cm, radio ${formatNum(s.rSample, 3)} cm`
+          });
+
+          (function (idx) {
+            group.addEventListener(`click`, function () { selectSlice(idx); });
+            group.addEventListener(`keydown`, function (ev) {
+              if (ev.key === `Enter` || ev.key === ` `) {
+                ev.preventDefault();
+                selectSlice(idx);
+              }
+            });
+          })(i);
+
+          /* Cylinder side body with curved top & bottom elliptical arcs */
+          const pathD = [
+            `M ${cx - rx} ${y1}`,
+            `L ${cx - rx} ${y0}`,
+            `A ${rx} ${ry} 0 0 0 ${cx + rx} ${y0}`,
+            `L ${cx + rx} ${y1}`,
+            `A ${rx} ${ry} 0 0 1 ${cx - rx} ${y1}`,
+            `Z`
+          ].join(` `);
+
+          group.appendChild(createSvgEl(`path`, { d: pathD, class: `svg-disk-side` }));
+          group.appendChild(createSvgEl(`ellipse`, { cx: cx, cy: y1, rx: rx, ry: ry, class: `svg-disk-top` }));
+          gDisks.appendChild(group);
+        }
+      }
+
+      /* Outer translucent glass cup profile */
+      if (appState.showGlass) {
+        const leftPts = [];
+        const rightPts = [];
+        for (let i = 0; i < MEASURED_POINTS.length; i++) {
+          const pt = MEASURED_POINTS[i];
+          const px = pt.r * scaleX;
+          const py = mapY(pt.h);
+          leftPts.push(`${cx - px} ${py}`);
+          rightPts.push(`${cx + px} ${py}`);
+        }
+        const rTop = MEASURED_POINTS[4].r * scaleX;
+        const ryTop = rTop * squash;
+        const rBot = MEASURED_POINTS[0].r * scaleX;
+        const ryBot = rBot * squash;
+
+        const glassPath = [
+          `M ${cx - rTop} ${yTop}`,
+          `L ${leftPts.slice().reverse().join(` L `)}`,
+          `A ${rBot} ${ryBot} 0 0 0 ${cx + rBot} ${yBottom}`,
+          `L ${rightPts.join(` L `)}`,
+          `A ${rTop} ${ryTop} 0 0 0 ${cx - rTop} ${yTop}`,
+          `Z`
+        ].join(` `);
+
+        gGlass.appendChild(createSvgEl(`path`, {
+          d: glassPath,
+          class: `svg-glass-body`,
+          style: `pointer-events: none;`
+        }));
+
+        /* Specular highlight band on left side of glass */
+        const sheenPtsL = [];
+        const sheenPtsR = [];
+        for (let i = 0; i < MEASURED_POINTS.length; i++) {
+          const pt = MEASURED_POINTS[i];
+          const px = pt.r * scaleX;
+          const py = mapY(pt.h);
+          sheenPtsL.push(`${cx - px * 0.78} ${py}`);
+          sheenPtsR.unshift(`${cx - px * 0.52} ${py}`);
+        }
+        gGlass.appendChild(createSvgEl(`path`, {
+          d: `M ${sheenPtsL.join(` L `)} L ${sheenPtsR.join(` L `)} Z`,
+          class: `svg-glass-sheen`
+        }));
+
+        /* Top glass opening ellipse */
+        gGlass.appendChild(createSvgEl(`ellipse`, {
+          cx: cx, cy: yTop, rx: rTop, ry: ryTop,
+          class: `svg-glass-rim`,
+          style: `pointer-events: none;`
+        }));
+        /* Bottom collar ellipse */
+        gGlass.appendChild(createSvgEl(`ellipse`, {
+          cx: cx, cy: yBottom, rx: rBot, ry: ryBot,
+          class: `svg-glass-rim-back`,
+          style: `pointer-events: none;`
+        }));
+      }
+
+      /* Selected slice Δh bracket annotation */
+      if (appState.showLabels && slices[appState.selectedSlice]) {
+        const sel = slices[appState.selectedSlice];
+        const y0 = mapY(sel.h0);
+        const y1 = mapY(sel.h1);
+        const bx = cx + sel.rSample * scaleX + 14;
+        gLabels.appendChild(createSvgEl(`path`, {
+          d: `M ${bx - 5} ${y1} L ${bx} ${y1} L ${bx} ${y0} L ${bx - 5} ${y0}`,
+          fill: `none`,
+          stroke: `var(--primary)`,
+          'stroke-width': `1.6`
+        }));
+        const lbl = createSvgEl(`text`, {
+          x: bx + 6, y: (y0 + y1) * 0.5 + 4,
+          class: `svg-tick-text`,
+          style: `fill: var(--primary); font-weight: 600;`
+        });
+        lbl.textContent = `Δh=${formatNum(sel.dh, 2)}`;
+        gLabels.appendChild(lbl);
+      }
+    }
+
+    function renderProfileChart(slices) {
+      const gGrid = document.getElementById(`layer-prof-grid`);
+      const gStrips = document.getElementById(`layer-prof-strips`);
+      const gCurve = document.getElementById(`layer-prof-curve`);
+      const gPoints = document.getElementById(`layer-prof-points`);
+      if (!gGrid || !gStrips || !gCurve || !gPoints) return;
+
+      gGrid.innerHTML = ``;
+      gStrips.innerHTML = ``;
+      gCurve.innerHTML = ``;
+      gPoints.innerHTML = ``;
+
+      const xAxis = 152;
+      const xMaxR = 335;
+      const maxR = 4.0;
+      const yBottom = 344;
+      const yTop = 44;
+      const scaleY = (yBottom - yTop) / TOTAL_HEIGHT;
+      const scaleR = (xMaxR - xAxis) / maxR;
+
+      function mapY(h) { return yBottom - h * scaleY; }
+      function mapXR(r) { return xAxis + r * scaleR; }
+      function mapXL(r) { return xAxis - r * scaleR; }
+
+      /* Vertical gridlines for r = 1, 2, 3, 4 cm */
+      for (let rTick = 1; rTick <= 4; rTick++) {
+        const xr = mapXR(rTick);
+        gGrid.appendChild(createSvgEl(`line`, {
+          x1: xr, y1: yTop - 6, x2: xr, y2: yBottom,
+          class: `svg-grid`
+        }));
+        const t = createSvgEl(`text`, {
+          x: xr, y: yBottom + 16,
+          'text-anchor': `middle`,
+          class: `svg-tick-text`
+        });
+        t.textContent = rTick + ` cm`;
+        gGrid.appendChild(t);
+      }
+
+      /* Horizontal gridlines at the 5 measured heights */
+      for (let i = 0; i < MEASURED_POINTS.length; i++) {
+        const pt = MEASURED_POINTS[i];
+        const y = mapY(pt.h);
+        gGrid.appendChild(createSvgEl(`line`, {
+          x1: mapXL(3.75), y1: y, x2: xMaxR, y2: y,
+          class: `svg-grid`
+        }));
+        const t = createSvgEl(`text`, {
+          x: mapXL(3.85), y: y + 4,
+          'text-anchor': `end`,
+          class: `svg-tick-text`
+        });
+        t.textContent = formatNum(pt.h, 2);
+        gGrid.appendChild(t);
+      }
+
+      /* Axes */
+      gGrid.appendChild(createSvgEl(`line`, { x1: xAxis, y1: yTop - 12, x2: xAxis, y2: yBottom + 6, class: `svg-axis` }));
+      gGrid.appendChild(createSvgEl(`line`, { x1: mapXL(3.75), y1: yBottom, x2: xMaxR + 8, y2: yBottom, class: `svg-axis` }));
+
+      const lblH = createSvgEl(`text`, { x: xAxis, y: yTop - 18, 'text-anchor': `middle`, class: `svg-axis-label` });
+      lblH.textContent = `Eje h (cm)`;
+      gGrid.appendChild(lblH);
+
+      const lblR = createSvgEl(`text`, { x: (xAxis + xMaxR) * 0.5, y: yBottom + 34, 'text-anchor': `middle`, class: `svg-axis-label` });
+      lblR.textContent = `Radio r(h) en cm`;
+      gGrid.appendChild(lblR);
+
+      /* Riemann rectangles on right half + subtle mirror on left half */
+      if (appState.showDisks) {
+        for (let i = 0; i < slices.length; i++) {
+          const s = slices[i];
+          const y0 = mapY(s.h0);
+          const y1 = mapY(s.h1);
+          const rectH = y0 - y1;
+          const w = s.rSample * scaleR;
+
+          const group = createSvgEl(`g`, {
+            class: `svg-disk-group` +
+              (appState.highlightNarrow && s.overlapsNarrow ? ` is-narrowing` : ``) +
+              (i === appState.selectedSlice ? ` is-selected` : ``)
+          });
+          (function (idx) {
+            group.addEventListener(`click`, function () { selectSlice(idx); });
+          })(i);
+
+          group.appendChild(createSvgEl(`rect`, {
+            x: xAxis, y: y1, width: w, height: rectH,
+            class: `svg-disk-side`
+          }));
+          group.appendChild(createSvgEl(`rect`, {
+            x: xAxis - w, y: y1, width: w, height: rectH,
+            class: `svg-disk-side`,
+            style: `opacity: 0.42;`
+          }));
+          gStrips.appendChild(group);
+        }
+      }
+
+      /* Continuous piecewise-linear profile fill and curve */
+      const rightPts = [];
+      const leftPts = [];
+      for (let i = 0; i < MEASURED_POINTS.length; i++) {
+        const pt = MEASURED_POINTS[i];
+        rightPts.push(`${mapXR(pt.r)} ${mapY(pt.h)}`);
+        leftPts.push(`${mapXL(pt.r)} ${mapY(pt.h)}`);
+      }
+      gCurve.appendChild(createSvgEl(`path`, {
+        d: `M ${xAxis} ${mapY(0)} L ${rightPts.join(` L `)} L ${xAxis} ${mapY(TOTAL_HEIGHT)} Z`,
+        class: `svg-profile-area`,
+        style: `pointer-events: none;`
+      }));
+      gCurve.appendChild(createSvgEl(`path`, {
+        d: `M ${rightPts.join(` L `)}`,
+        class: `svg-profile-line`
+      }));
+      gCurve.appendChild(createSvgEl(`path`, {
+        d: `M ${leftPts.join(` L `)}`,
+        class: `svg-profile-mirror`
+      }));
+
+      /* 5 measured points */
+      for (let i = 0; i < MEASURED_POINTS.length; i++) {
+        const pt = MEASURED_POINTS[i];
+        const px = mapXR(pt.r);
+        const py = mapY(pt.h);
+        const isNear = Math.abs(appState.probeH - pt.h) < 0.14;
+        const dot = createSvgEl(`circle`, {
+          cx: px, cy: py, r: isNear ? 6 : 4.5,
+          class: `svg-measured-dot` + (isNear ? ` is-active` : ``),
+          tabindex: `0`,
+          role: `button`,
+          'aria-label': `Medida ${pt.label}: h=${formatNum(pt.h, 2)} cm, r=${formatNum(pt.r, 3)} cm`
+        });
+        (function (hVal) {
+          dot.addEventListener(`click`, function () { selectMeasuredHeight(hVal); });
+        })(pt.h);
+        gPoints.appendChild(dot);
+
+        if (appState.showLabels) {
+          const txt = createSvgEl(`text`, {
+            x: px + 8, y: py + 4,
+            class: `svg-tick-text`,
+            style: `fill: var(--on-surface); font-weight: 500;`
+          });
+          txt.textContent = formatNum(pt.r, 3);
+          gPoints.appendChild(txt);
+        }
+      }
+
+      renderProfileProbe();
+    }
+
+    function renderProfileProbe() {
+      const gProbe = document.getElementById(`layer-prof-probe`);
+      if (!gProbe) return;
+      gProbe.innerHTML = ``;
+
+      const xAxis = 152;
+      const xMaxR = 335;
+      const maxR = 4.0;
+      const yBottom = 344;
+      const yTop = 44;
+      const scaleY = (yBottom - yTop) / TOTAL_HEIGHT;
+      const scaleR = (xMaxR - xAxis) / maxR;
+
+      const h = appState.probeH;
+      const r = getRadiusAt(h);
+      const y = yBottom - h * scaleY;
+      const xr = xAxis + r * scaleR;
+      const xl = xAxis - r * scaleR;
+
+      gProbe.appendChild(createSvgEl(`line`, {
+        x1: xl, y1: y, x2: xr, y2: y,
+        class: `svg-probe-line`
+      }));
+      gProbe.appendChild(createSvgEl(`circle`, {
+        cx: xr, cy: y, r: 4,
+        fill: `var(--primary)`
+      }));
+    }
+
+    function renderKPIs(slices) {
+      let riemannSum = 0;
+      for (let i = 0; i < slices.length; i++) riemannSum += slices[i].volDisk;
+      const diff = EXACT_INTEGRAL_TOTAL - riemannSum;
+      const relPct = ((riemannSum - EXACT_INTEGRAL_TOTAL) / EXACT_INTEGRAL_TOTAL) * 100;
+      const dh = TOTAL_HEIGHT / appState.n;
+
+      const methodLabelMap = {
+        left: `izquierda`,
+        midpoint: `punto medio`,
+        right: `derecha`
+      };
+
+      const elLbl = document.getElementById(`kpi-riemann-label`);
+      const elVal = document.getElementById(`kpi-riemann-val`);
+      const elCap = document.getElementById(`kpi-riemann-cap`);
+      const elDiff = document.getElementById(`kpi-diff-val`);
+      const elDiffCap = document.getElementById(`kpi-diff-cap`);
+      const elPaneSub = document.getElementById(`pane-3d-sub`);
+      const elDh = document.getElementById(`label-dh`);
+
+      if (elLbl) elLbl.textContent = `Suma de Riemann (n = ${appState.n}, ${methodLabelMap[appState.method]})`;
+      if (elVal) elVal.textContent = formatNum(riemannSum, 2);
+      if (elCap) elCap.textContent = appState.n === 4 && appState.method === `left`
+        ? `Cálculo manual exacto con Δh = 2.75 cm`
+        : `Aproximación con Δh = ${formatNum(dh, 2)} cm`;
+      if (elDiff) elDiff.textContent = formatNum(Math.abs(diff), 2);
+      if (elDiffCap) elDiffCap.textContent = `Error relativo: ${relPct >= 0 ? `+` : ``}${formatNum(relPct, 2)} % respecto al modelo`;
+      if (elPaneSub) elPaneSub.textContent = `Δh = ${formatNum(dh, 2)} cm · n = ${appState.n}`;
+      if (elDh) elDh.textContent = `Δh = ${formatNum(dh, 2)} cm`;
+    }
+
+    function renderInspector(slices) {
+      const s = slices[appState.selectedSlice];
+      if (!s) return;
+
+      const titleEl = document.getElementById(`insp-title`);
+      const intEl = document.getElementById(`insp-interval`);
+      const radEl = document.getElementById(`insp-radius`);
+      const areaEl = document.getElementById(`insp-area`);
+      const volDEl = document.getElementById(`insp-vol-disk`);
+      const volIEl = document.getElementById(`insp-vol-int`);
+      const noteEl = document.getElementById(`insp-note`);
+
+      if (titleEl) titleEl.textContent = `Rebanada ${s.index + 1} de ${appState.n}`;
+      if (intEl) intEl.textContent = `[${formatNum(s.h0, 2)}, ${formatNum(s.h1, 2)}] cm`;
+      if (radEl) radEl.textContent = `${formatNum(s.rSample, 3)} cm (en h = ${formatNum(s.hSample, 2)} cm)`;
+      if (areaEl) areaEl.textContent = `${formatNum(s.area, 4)} cm²`;
+      if (volDEl) volDEl.textContent = `${formatNum(s.volDisk, 4)} cm³`;
+      if (volIEl) volIEl.textContent = `${formatNum(s.volInt, 4)} cm³`;
+
+      if (noteEl) {
+        const delta = s.volDisk - s.volInt;
+        if (Math.abs(delta) < 0.01) {
+          noteEl.className = `status-note is-under`;
+          noteEl.textContent = `Con un espesor fino Δh = ${formatNum(s.dh, 2)} cm, este disco casi coincide con el volumen exacto de la integral en este tramo.`;
+        } else if (delta > 0) {
+          noteEl.className = `status-note is-over`;
+          noteEl.textContent = `Este disco sobreestima la integral en +${formatNum(delta, 2)} cm³` +
+            (s.overlapsNarrow ? ` porque entre h = 5.50 y 8.25 cm la copa se estrecha (r baja de 3.50 a 3.25 cm).` : `.`);
+        } else {
+          noteEl.className = `status-note is-under`;
+          noteEl.textContent = `Este disco subestima la integral del tramo en ${formatNum(delta, 2)} cm³ porque el radio de la copa crece a lo largo del intervalo.`;
+        }
+      }
+    }
+
+    function renderTables() {
+      const tbPos = document.getElementById(`tbody-positions`);
+      if (tbPos) {
+        let htmlPos = ``;
+        for (let i = 0; i < MEASURED_POINTS.length; i++) {
+          const p = MEASURED_POINTS[i];
+          const area = Math.PI * p.r * p.r;
+          const isHl = Math.abs(appState.probeH - p.h) < 0.14;
+          htmlPos += `<tr class="${isHl ? `is-highlighted` : ``}" onclick="selectMeasuredHeight(${p.h})">` +
+            `<td><strong>${p.label}</strong></td>` +
+            `<td class="num">${formatNum(p.h, 2)}</td>` +
+            `<td class="num">${formatNum(p.d, 2)}</td>` +
+            `<td class="num">${formatNum(p.r, 3)}</td>` +
+            `<td class="num">${formatNum(area, 4)}</td>` +
+            `</tr>`;
+        }
+        tbPos.innerHTML = htmlPos;
+      }
+
+      const tbInt = document.getElementById(`tbody-intervals`);
+      if (tbInt) {
+        let htmlInt = ``;
+        for (let i = 0; i < MEASURED_POINTS.length - 1; i++) {
+          const p0 = MEASURED_POINTS[i];
+          const p1 = MEASURED_POINTS[i + 1];
+          const slope = (p1.r - p0.r) / (p1.h - p0.h);
+          const sign = slope >= 0 ? `+` : `−`;
+          const leftVol = Math.PI * p0.r * p0.r * (p1.h - p0.h);
+          const intVol = computeFrustumIntegral(p0.h, p1.h);
+          const diff = leftVol - intVol;
+          const isActive = appState.n === 4 && appState.selectedSlice === i;
+          htmlInt += `<tr class="${isActive ? `is-highlighted` : ``}" onclick="applyPreset(4, 'left'); selectSlice(${i});">` +
+            `<td class="mono-num">${formatNum(p0.h, 2)}–${formatNum(p1.h, 2)}</td>` +
+            `<td class="mono-num">${formatNum(p0.r, 3)} ${sign} ${formatNum(Math.abs(slope), 3)}(h−${formatNum(p0.h, 2)})</td>` +
+            `<td class="num">${formatNum(leftVol, 2)}</td>` +
+            `<td class="num">${formatNum(intVol, 2)}</td>` +
+            `<td class="num">${diff >= 0 ? `+` : `−`}${formatNum(Math.abs(diff), 2)}</td>` +
+            `</tr>`;
+        }
+        tbInt.innerHTML = htmlInt;
+      }
+    }
+
+    function exportCsvSummary() {
+      const slices = buildSlices();
+      const lines = [`Rebanada,h_inicio_cm,h_fin_cm,dh_cm,r_evaluado_cm,Area_cm2,Volumen_Riemann_cm3,Integral_tramo_cm3`];
+      for (let i = 0; i < slices.length; i++) {
+        const s = slices[i];
+        lines.push(`${i + 1},${formatNum(s.h0, 2)},${formatNum(s.h1, 2)},${formatNum(s.dh, 4)},${formatNum(s.rSample, 4)},${formatNum(s.area, 4)},${formatNum(s.volDisk, 4)},${formatNum(s.volInt, 4)}`);
+      }
+      const csv = lines.join(`\n`);
+      const fb = document.getElementById(`export-feedback`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csv,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `volumen_copa_n${appState.n}_${appState.method}.csv`
+        });
+        if (fb) fb.textContent = `CSV descargado (${slices.length} rebanadas).`;
+      } else {
+        const blob = new Blob([csv], { type: `text/csv;charset=utf-8;` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement(`a`);
+        a.href = url;
+        a.download = `volumen_copa_n${appState.n}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        if (fb) fb.textContent = `CSV exportado (${slices.length} rebanadas).`;
+      }
+    }
+
+    function renderAll() {
+      const slices = buildSlices();
+      renderKPIs(slices);
+      render3DCup(slices);
+      renderProfileChart(slices);
+      renderInspector(slices);
+      renderTables();
+      updateProbeReadout();
+    }
+
+    function restoreSavedState(saved) {
+      if (!saved || typeof saved !== `object`) return;
+      if (typeof saved.n === `number`) appState.n = Math.max(4, Math.min(64, saved.n));
+      if (saved.method === `left` || saved.method === `midpoint` || saved.method === `right`) appState.method = saved.method;
+      if (saved.viewMode === `dual` || saved.viewMode === `3d` || saved.viewMode === `profile`) appState.viewMode = saved.viewMode;
+      if (typeof saved.selectedSlice === `number`) appState.selectedSlice = Math.max(0, Math.min(appState.n - 1, saved.selectedSlice));
+      if (typeof saved.probeH === `number`) appState.probeH = Math.max(0, Math.min(TOTAL_HEIGHT, saved.probeH));
+      if (typeof saved.tiltDeg === `number`) appState.tiltDeg = Math.max(8, Math.min(42, saved.tiltDeg));
+      if (typeof saved.showGlass === `boolean`) appState.showGlass = saved.showGlass;
+      if (typeof saved.showDisks === `boolean`) appState.showDisks = saved.showDisks;
+      if (typeof saved.highlightNarrow === `boolean`) appState.highlightNarrow = saved.highlightNarrow;
+      if (typeof saved.showLabels === `boolean`) appState.showLabels = saved.showLabels;
+
+      const sliderN = document.getElementById(`slider-n`);
+      const inputN = document.getElementById(`input-n`);
+      const sliderTilt = document.getElementById(`slider-tilt`);
+      const lblTilt = document.getElementById(`label-tilt`);
+      const sliderProbe = document.getElementById(`slider-probe`);
+      const chkGlass = document.getElementById(`chk-glass`);
+      const chkDisks = document.getElementById(`chk-disks`);
+      const chkNarrow = document.getElementById(`chk-narrow`);
+      const chkLabels = document.getElementById(`chk-labels`);
+
+      if (sliderN) sliderN.value = appState.n;
+      if (inputN) inputN.value = appState.n;
+      if (sliderTilt) sliderTilt.value = appState.tiltDeg;
+      if (lblTilt) lblTilt.textContent = appState.tiltDeg + `°`;
+      if (sliderProbe) sliderProbe.value = appState.probeH;
+      if (chkGlass) chkGlass.checked = appState.showGlass;
+      if (chkDisks) chkDisks.checked = appState.showDisks;
+      if (chkNarrow) chkNarrow.checked = appState.highlightNarrow;
+      if (chkLabels) chkLabels.checked = appState.showLabels;
+
+      const bLeft = document.getElementById(`btn-method-left`);
+      const bMid = document.getElementById(`btn-method-mid`);
+      const bRight = document.getElementById(`btn-method-right`);
+      if (bLeft) bLeft.setAttribute(`aria-pressed`, appState.method === `left` ? `true` : `false`);
+      if (bMid) bMid.setAttribute(`aria-pressed`, appState.method === `midpoint` ? `true` : `false`);
+      if (bRight) bRight.setAttribute(`aria-pressed`, appState.method === `right` ? `true` : `false`);
+
+      setViewMode(appState.viewMode);
+      updatePresetHighlight();
+    }
+
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved) restoreSavedState(saved);
+        }
+      } catch (e) {
+        /* Ignore host state error and keep default values */
+      }
+      renderAll();
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
